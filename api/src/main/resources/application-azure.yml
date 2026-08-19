@@ -1,0 +1,6 @@
+# DB_URL must end with ?sslmode=require — Azure rejects non-TLS connections.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
