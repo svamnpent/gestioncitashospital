@@ -1,11 +1,30 @@
-# Local credentials — never committed
+# Credentials — never committed
 .env
 *.env
 !.env.example
 
+# Transient state from the Azure CLI skills; the deployment plan itself IS tracked
+.azure/validate-status.json
+.azure/*.log
+.azure-server-name
+
+# ARM templates compiled from Bicep. Parameter files are real sources, so keep them.
+infra/*.json
+!infra/*.parameters.json
+
+# Build output
+target/
+build/
+*.jar
+*.war
+*.log
+
 # Editors
 .vscode/
 .idea/
+*.iml
+*.iws
 
 # OS
 .DS_Store
+Thumbs.db
