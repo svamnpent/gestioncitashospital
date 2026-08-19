@@ -1,0 +1,11 @@
+# Local credentials — never committed
+.env
+*.env
+!.env.example
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
