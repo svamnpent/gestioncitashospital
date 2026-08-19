@@ -1,0 +1,65 @@
+name: Deploy API to Azure Container Apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'infra/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+env:
+  RESOURCE_GROUP: rg-hospital-appointments
+  CONTAINER_APP: ca-hospital-appointments
+  IMAGE_REPO: hospital-appointments-api
+  REGISTRY: acrhospitalappointments
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and push image
+        run: |
+          az acr build \
+            --registry "$REGISTRY" \
+            --image "$IMAGE_REPO:${{ github.sha }}" \
+            --image "$IMAGE_REPO:latest" \
+            --file api/Dockerfile \
+            api
+
+      - name: Deploy the container app
+        run: |
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file infra/app.bicep \
+            --parameters appName=hospital-appointments \
+                         dbUsername='${{ vars.DB_USERNAME }}' \
+                         dbUrl='${{ vars.DB_URL }}' \
+                         keyVaultName='${{ vars.KEY_VAULT_NAME }}' \
+                         containerImage="$REGISTRY.azurecr.io/$IMAGE_REPO:${{ github.sha }}" \
+            --output none
+
+      - name: Report the endpoint
+        run: |
+          FQDN=$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          echo "### Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://$FQDN/actuator/health" >> "$GITHUB_STEP_SUMMARY"
